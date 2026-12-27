@@ -25,9 +25,10 @@ function sumHTML(lines, area) {
   <div><span>ডেলিভারি চার্জ</span><span>${t.delivery == null ? 'ফোনে জানানো হবে' : tk(t.delivery)}</span></div>
   <div class="t"><span>${t.delivery == null ? 'মোট (ডেলিভারি ছাড়া)' : 'মোট'}</span><span>${tk(t.total)}</span></div></div>`;
 }
+const charge = a => C.delivery[a] == null ? '' : ' <b>' + tk(C.delivery[a]) + '</b>';
 const fields = `<label>আপনার নাম<input id="f-name" name="name" autocomplete="name" maxlength="60"></label>
 <label>মোবাইল নম্বর<input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="18"></label>
-<div class="choice"><label><input type="radio" name="area" value="dhaka" checked>ঢাকার ভেতর</label><label><input type="radio" name="area" value="outside">ঢাকার বাইরে</label></div>
+<div class="choice"><label><input type="radio" name="area" value="dhaka" checked><span>ঢাকার ভেতর${charge('dhaka')}</span></label><label><input type="radio" name="area" value="outside"><span>ঢাকার বাইরে${charge('outside')}</span></label></div>
 <label>পুরো ঠিকানা<textarea id="f-addr" name="address" rows="3" autocomplete="street-address" placeholder="বাসা, রোড, এলাকা, থানা, জেলা" maxlength="300"></textarea></label>
 <label>নোট (না দিলেও চলবে)<input id="f-note" name="note" maxlength="200"></label>`;
 function bindDraft(form) {
