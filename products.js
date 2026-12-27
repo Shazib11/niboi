@@ -6,7 +6,7 @@ window.NIBOI = {
     "facebook": "https://www.facebook.com/niboibd",
     "hours": "সকাল ১১টা থেকে রাত ৯টা, রবিবার বন্ধ",
     "delivery": { "dhaka": 60, "outside": 150 },
-    "sheetUrl": "",
+    "orderUrl": "https://shop.niboi-com.workers.dev/order",
     "pixelId": "",
     "apk": "niboi.apk"
   },

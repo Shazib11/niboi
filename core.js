@@ -53,13 +53,13 @@ function orderText(o) {
   return `নিবই অর্ডার ${o.id}\n\n` + o.lines.map(l => `• ${l.brand} ${l.name}${l.size ? ' ' + l.size : ''}${l.opt ? ' (শেড: ' + l.opt + ')' : ''} × ${l.qty} = ${l.price * l.qty} টাকা`).join('\n')
     + `\n\nপণ্যের দাম: ${t.sub} টাকা\nডেলিভারি: ${t.delivery == null ? 'জানিয়ে দেবেন' : t.delivery + ' টাকা'}\n\nনাম: ${o.name}\nমোবাইল: ${o.phone}\nঠিকানা: ${o.address} (${o.area === 'dhaka' ? 'ঢাকার ভেতর' : 'ঢাকার বাইরে'})${o.note ? '\nনোট: ' + o.note : ''}\nপেমেন্ট: ক্যাশ অন ডেলিভারি`;
 }
-// sheetUrl দেওয়া থাকলে অর্ডার সরাসরি Google Sheet-এ যায়; না থাকলে বা ব্যর্থ হলে WhatsApp-এ পাঠাতে হয়।
+// orderUrl দেওয়া থাকলে অর্ডার সরাসরি অ্যাডমিন প্যানেলে যায়; ব্যর্থ হলে WhatsApp-এ পাঠাতে হয়।
 async function placeOrder(cust, lines, box) {
   const d = new Date(), id = 'NB' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
-  const o = { id, ...cust, lines }, text = orderText(o), t = totals(lines, cust.area);
+  const o = { id, ...cust, lines, source: document.querySelector('#pk') ? 'offer' : 'web' }, text = orderText(o), t = totals(lines, cust.area);
   let saved = false;
-  if (C.sheetUrl) {
-    try { const r = await fetch(C.sheetUrl, { method: 'POST', body: JSON.stringify({ ...o, total: t.total, text }) }); saved = (await r.json()).ok === true } catch {}
+  if (C.orderUrl) {
+    try { const r = await fetch(C.orderUrl, { method: 'POST', body: JSON.stringify({ ...o, total: t.total, text }), signal: AbortSignal.timeout?.(12000) }); saved = (await r.json()).ok === true } catch {}
   }
   track(saved ? 'Purchase' : 'InitiateCheckout', { value: t.total, content_ids: lines.map(l => l.id), content_type: 'product' });
   box.innerHTML = `<div class="sent" tabindex="-1"><h3>${saved ? 'অর্ডার জমা হয়েছে' : 'আর একটি ধাপ বাকি'}</h3>
