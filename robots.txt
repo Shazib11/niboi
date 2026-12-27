@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /_src/
+Sitemap: https://shazib11.github.io/niboi/sitemap.xml

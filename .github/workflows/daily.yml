@@ -1,0 +1,41 @@
+# Runs every night at 12:10 am Dhaka time, and whenever "Run workflow" is pressed.
+# Brings in prices, stock and products from the admin panel, rebuilds every page and tells search engines.
+name: Daily update
+on:
+  schedule:
+    - cron: '10 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: daily
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node _src/build.mjs
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub pauses schedules after 60 days without a commit, so note the date once a day
+          TZ=Asia/Dhaka date +%F > _src/last-run.txt
+          git config user.name "Niboi daily update"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Daily update"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: Tell search engines about changed pages
+        continue-on-error: true
+        run: |
+          sleep 90
+          node -e '
+            const fs=require("fs"),s=JSON.parse(fs.readFileSync("_src/site.json")),u=JSON.parse(fs.readFileSync("_src/changed.json"));
+            if(!u.length)return console.log("nothing changed");
+            fetch("https://api.indexnow.org/indexnow",{method:"POST",headers:{"content-type":"application/json; charset=utf-8"},body:JSON.stringify({host:new URL(s.url).host,key:s.indexnow,keyLocation:s.url+s.indexnow+".txt",urlList:u})}).then(async r=>console.log(r.status,await r.text(),u.length+" pages"))'

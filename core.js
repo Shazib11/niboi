@@ -1,15 +1,31 @@
-// দুই পেজের (index.html ও offer.html) সাধারণ কাজ: দাম লেখা, ফর্ম যাচাই, অর্ডার পাঠানো।
-// অ্যাডমিন প্যানেলে বদলানো দাম, ডেলিভারি চার্জ ও Pixel (NIBOI_SET) এখানে বসে।
-(o => {
-  if (!o) return; const n = window.NIBOI;
-  if (o.delivery) n.config.delivery = o.delivery; if (o.pixelId !== undefined) n.config.pixelId = o.pixelId;
+// সব পেজের সাধারণ কাজ: দাম লেখা, পণ্যের কার্ড, ফর্ম যাচাই, অর্ডার পাঠানো।
+// en/ ফোল্ডারের ফাইলগুলো _src/build.mjs নিজে বানায়; বদলাতে হলে এই ফাইলটি বদলান।
+// অ্যাডমিন প্যানেলে বদলানো দাম, স্টক, নতুন পণ্য, নোটিশ ইত্যাদি (NIBOI_SET) এখানে বসে।
+const applySet = (n, o) => {
+  if (!o) return n; const c = n.config;
+  for (const k of ['delivery', 'pixelId', 'notice', 'pick']) if (o[k] !== undefined) c[k] = o[k];
+  for (const p of o.custom || []) if (!n.products.some(x => x.id === p.id)) n.products.push({ ...p, custom: true });
   for (const p of n.products) { const x = (o.products || {})[p.id]; if (!x) continue; if (x.price) p.price = x.price; if (x.was !== undefined) { if (x.was) p.was = x.was; else delete p.was } p.out = !!x.out }
-})(window.NIBOI_SET);
-const N = window.NIBOI, C = N.config, byId = id => N.products.find(p => p.id === id);
+  n.products = n.products.filter(p => !((o.products || {})[p.id] || {}).hide); return n;
+};
+const N = applySet(window.NIBOI, window.NIBOI_SET), C = N.config, byId = id => N.products.find(p => p.id === id);
+const ROOT = document.documentElement.dataset.r || '', HOME = document.documentElement.dataset.l || '', EN = document.documentElement.lang === 'en';
 const $ = s => document.querySelector(s);
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const tk = n => '৳' + bn(Number(n).toLocaleString('en-IN'));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dsc = p => EN && p.descEn || p.desc || '', pts = p => EN && p.pointsEn || p.points || [], siz = p => EN && p.sizeEn || p.size || '', use = p => EN && p.useEn || p.use || '';
+const catOf = id => N.categories.find(c => c.id === id), catName = c => EN && c.nameEn || c.name;
+const slug = p => { const s = (p.brand + ' ' + p.name + ' ' + (p.sizeEn || p.size || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); return p.custom ? (s + '-' + p.id).replace(/^-/, '') : s || p.id };
+const page = p => HOME + 'p/' + slug(p) + '.html', built = p => !p.custom || (window.NIBOI_PAGES || []).includes(p.id);
+const pic = p => p.img || ROOT + 'img/' + p.id + '.webp';
+const off = p => p.was ? p.was - p.price : 0, meta = p => esc(p.brand) + (siz(p) ? ' · ' + esc(siz(p)) : '');
+const price = p => tk(p.price) + (p.was ? `<del>${tk(p.was)}</del>` : '');
+const scene = p => p.img ? `<span class="sc own"><img src="${ROOT}img/scene/podium.webp" alt=""><img class="on" src="${esc(p.img)}" alt="${esc(p.brand + ' ' + p.name)}" loading="lazy"></span>` : `<span class="sc"><img src="${ROOT}img/scene/${p.id}.webp" alt="${esc(p.brand + ' ' + p.name + ' ' + siz(p))}" width="908" height="908" loading="lazy"></span>`;
+const card = (p, i = 0) => `<article class="card" style="--i:${Math.min(i, 11)}"><a class="tile" href="${built(p) ? page(p) : '#'}" data-p="${p.id}">${p.out ? '<span class="off">স্টক শেষ</span>' : off(p) ? `<span class="off">${tk(off(p))} ছাড়</span>` : ''}${scene(p)}</a><small>${meta(p)}</small><h3><a href="${built(p) ? page(p) : '#'}" data-p="${p.id}">${esc(p.name)}</a></h3><div class="p">${price(p)}</div><button class="btn dark" data-add="${p.id}" ${p.out ? 'disabled' : ''}>${p.out ? 'স্টক শেষ' : p.options ? 'শেড বাছুন' : 'ব্যাগে রাখুন'}</button></article>`;
+// প্রতিদিন ঢাকার রাত ১২টায় নিজে থেকে বদলায়
+const today = () => Math.floor((Date.now() + 216e5) / 864e5);
+const pickOf = d => { const L = N.products.filter(p => !p.out), s = byId(C.pick); return s && !s.out ? s : L[(d * 7) % L.length] }, tipOf = d => N.tips[d % N.tips.length][EN ? 1 : 0];
 const en = s => s.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('niboi_' + k)) ?? d } catch { return d } },
@@ -56,7 +72,7 @@ function readForm(form, errBox) {
 }
 function orderText(o) {
   const t = totals(o.lines, o.area);
-  return `নিবই অর্ডার ${o.id}\n\n` + o.lines.map(l => `• ${l.brand} ${l.name}${l.size ? ' ' + l.size : ''}${l.opt ? ' (শেড: ' + l.opt + ')' : ''} × ${l.qty} = ${l.price * l.qty} টাকা`).join('\n')
+  return `নিবই অর্ডার ${o.id}\n\n` + o.lines.map(l => `• ${l.brand} ${l.name}${siz(l) ? ' ' + siz(l) : ''}${l.opt ? ' (শেড: ' + l.opt + ')' : ''} × ${l.qty} = ${l.price * l.qty} টাকা`).join('\n')
     + `\n\nপণ্যের দাম: ${t.sub} টাকা\nডেলিভারি: ${t.delivery == null ? 'জানিয়ে দেবেন' : t.delivery + ' টাকা'}\n\nনাম: ${o.name}\nমোবাইল: ${o.phone}\nঠিকানা: ${o.address} (${o.area === 'dhaka' ? 'ঢাকার ভেতর' : 'ঢাকার বাইরে'})${o.note ? '\nনোট: ' + o.note : ''}\nপেমেন্ট: ক্যাশ অন ডেলিভারি`;
 }
 // orderUrl দেওয়া থাকলে অর্ডার সরাসরি অ্যাডমিন প্যানেলে যায়; ব্যর্থ হলে WhatsApp-এ পাঠাতে হয়।
