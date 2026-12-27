@@ -1,0 +1,74 @@
+// দুই পেজের (index.html ও offer.html) সাধারণ কাজ: দাম লেখা, ফর্ম যাচাই, অর্ডার পাঠানো।
+const N = window.NIBOI, C = N.config, byId = id => N.products.find(p => p.id === id);
+const $ = s => document.querySelector(s);
+const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const tk = n => '৳' + bn(Number(n).toLocaleString('en-IN'));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const en = s => s.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('niboi_' + k)) ?? d } catch { return d } },
+  set(k, v) { try { localStorage.setItem('niboi_' + k, JSON.stringify(v)) } catch {} }
+};
+if (C.pixelId) {
+  !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments) }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s) }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', C.pixelId); fbq('track', 'PageView');
+}
+const track = (ev, d) => window.fbq && fbq('track', ev, { currency: 'BDT', ...d });
+
+function totals(lines, area) {
+  const sub = lines.reduce((s, l) => s + l.price * l.qty, 0), d = C.delivery[area];
+  return { sub, delivery: d, total: sub + (d || 0) };
+}
+function sumHTML(lines, area) {
+  const t = totals(lines, area);
+  return `<div class="sum"><div><span>পণ্যের দাম</span><span>${tk(t.sub)}</span></div>
+  <div><span>ডেলিভারি চার্জ</span><span>${t.delivery == null ? 'ফোনে জানানো হবে' : tk(t.delivery)}</span></div>
+  <div class="t"><span>${t.delivery == null ? 'মোট (ডেলিভারি ছাড়া)' : 'মোট'}</span><span>${tk(t.total)}</span></div></div>`;
+}
+const fields = `<label>আপনার নাম<input id="f-name" name="name" autocomplete="name" maxlength="60"></label>
+<label>মোবাইল নম্বর<input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" maxlength="18"></label>
+<div class="choice"><label><input type="radio" name="area" value="dhaka" checked>ঢাকার ভেতর</label><label><input type="radio" name="area" value="outside">ঢাকার বাইরে</label></div>
+<label>পুরো ঠিকানা<textarea id="f-addr" name="address" rows="3" autocomplete="street-address" placeholder="বাসা, রোড, এলাকা, থানা, জেলা" maxlength="300"></textarea></label>
+<label>নোট (না দিলেও চলবে)<input id="f-note" name="note" maxlength="200"></label>`;
+function bindDraft(form) {
+  const d = store.get('customer', {});
+  for (const k of ['name', 'phone', 'address']) if (d[k]) form.elements[k].value = d[k];
+  if (d.area) form.elements.area.value = d.area;
+  form.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); form.querySelector('.err').textContent = ''; store.set('customer', { name: form.elements.name.value, phone: form.elements.phone.value, address: form.elements.address.value, area: form.elements.area.value }) });
+}
+function readForm(form, errBox) {
+  const e = form.elements, phone = en(e.phone.value).replace(/[\s-]/g, '').replace(/^\+?88(?=01)/, '');
+  const bad = [];
+  const mark = (el, ok, msg) => { el.setAttribute('aria-invalid', !ok); if (!ok) bad.push([el, msg]) };
+  mark(e.name, e.name.value.trim().length > 1, 'আপনার নাম লিখুন।');
+  mark(e.phone, /^01[3-9]\d{8}$/.test(phone), 'সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন।');
+  mark(e.address, e.address.value.trim().length > 7, 'পুরো ঠিকানা লিখুন, যেন ডেলিভারি পৌঁছায়।');
+  errBox.textContent = bad.length ? bad[0][1] : '';
+  if (bad.length) { bad[0][0].focus(); return null }
+  return { name: e.name.value.trim(), phone, area: e.area.value, address: e.address.value.trim(), note: e.note.value.trim() };
+}
+function orderText(o) {
+  const t = totals(o.lines, o.area);
+  return `নিবই অর্ডার ${o.id}\n\n` + o.lines.map(l => `• ${l.brand} ${l.name}${l.size ? ' ' + l.size : ''}${l.opt ? ' (শেড: ' + l.opt + ')' : ''} × ${l.qty} = ${l.price * l.qty} টাকা`).join('\n')
+    + `\n\nপণ্যের দাম: ${t.sub} টাকা\nডেলিভারি: ${t.delivery == null ? 'জানিয়ে দেবেন' : t.delivery + ' টাকা'}\n\nনাম: ${o.name}\nমোবাইল: ${o.phone}\nঠিকানা: ${o.address} (${o.area === 'dhaka' ? 'ঢাকার ভেতর' : 'ঢাকার বাইরে'})${o.note ? '\nনোট: ' + o.note : ''}\nপেমেন্ট: ক্যাশ অন ডেলিভারি`;
+}
+// sheetUrl দেওয়া থাকলে অর্ডার সরাসরি Google Sheet-এ যায়; না থাকলে বা ব্যর্থ হলে WhatsApp-এ পাঠাতে হয়।
+async function placeOrder(cust, lines, box) {
+  const d = new Date(), id = 'NB' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
+  const o = { id, ...cust, lines }, text = orderText(o), t = totals(lines, cust.area);
+  let saved = false;
+  if (C.sheetUrl) {
+    try { const r = await fetch(C.sheetUrl, { method: 'POST', body: JSON.stringify({ ...o, total: t.total, text }) }); saved = (await r.json()).ok === true } catch {}
+  }
+  track(saved ? 'Purchase' : 'InitiateCheckout', { value: t.total, content_ids: lines.map(l => l.id), content_type: 'product' });
+  box.innerHTML = `<div class="sent" tabindex="-1"><h3>${saved ? 'অর্ডার জমা হয়েছে' : 'আর একটি ধাপ বাকি'}</h3>
+  <p>${saved ? 'আমরা ফোন করে অর্ডার নিশ্চিত করব।' : 'নিচের বাটনে চাপ দিয়ে অর্ডারটি WhatsApp-এ পাঠান। পাঠানোর পরই আমরা অর্ডারটি পাব।'}</p>
+  <pre></pre>
+  <a class="btn dark" id="wa" target="_blank" rel="noopener" href="https://wa.me/${C.whatsapp}?text=${encodeURIComponent(text)}">WhatsApp-এ ${saved ? 'কপি ' : 'অর্ডার '}পাঠান</a>
+  <button class="btn" id="copy" type="button" style="border:1px solid currentColor">লেখাটি কপি করুন</button>
+  <p>WhatsApp না থাকলে কপি করে <a href="${C.messenger}" target="_blank" rel="noopener">Messenger</a>-এ দিন, অথবা কল করুন <a href="tel:${C.phone}">${C.phone}</a>।</p></div>`;
+  box.querySelector('pre').textContent = text;
+  box.querySelector('#wa').onclick = () => { if (!saved) track('Lead', { value: t.total }) };
+  box.querySelector('#copy').onclick = async e => { try { await navigator.clipboard.writeText(text); e.target.textContent = 'কপি হয়েছে' } catch { const r = document.createRange(); r.selectNodeContents(box.querySelector('pre')); getSelection().removeAllRanges(); getSelection().addRange(r); e.target.textContent = 'লেখা সিলেক্ট হয়েছে, কপি করুন' } };
+  box.querySelector('.sent').focus();
+}
