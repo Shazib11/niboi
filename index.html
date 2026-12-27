@@ -112,10 +112,10 @@ dialog::backdrop{background:#0a0405cc}
 <div class="end"><span>© ২০২৬ নিবই। সর্বস্বত্ব সংরক্ষিত।</span><span>পণ্য হাতে পেয়ে দাম দিন</span></div></div></footer>
 <dialog id="pd" aria-label="পণ্যের বিবরণ"></dialog>
 <dialog id="cart" aria-label="শপিং ব্যাগ"></dialog><div id="toast" role="status"></div>
-<script src="products.js"></script><script src="core.js"></script><script src="fx.js"></script>
+<script src="products.js"></script><script src="https://shop.niboi-com.workers.dev/shop.js"></script><script src="core.js"></script><script src="fx.js"></script>
 <script>
 {
-let cat = '', bag = store.get('bag', []).filter(b => byId(b.id));
+let cat = '', bag = store.get('bag', []).filter(b => byId(b.id) && !byId(b.id).out);
 const img = p => `<img src="img/${p.id}.webp" alt="${esc(p.brand + ' ' + p.name)}" loading="lazy">`;
 const price = p => `${tk(p.price)}${p.was ? `<del>${tk(p.was)}</del>` : ''}`;
 const off = p => p.was ? p.was - p.price : 0;
@@ -125,7 +125,7 @@ function draw() {
   const q = $('#q').value.trim().toLowerCase(), s = $('#sort').value;
   let L = N.products.filter(p => (!cat || p.cat === cat) && (!q || (p.brand + p.name + p.desc + N.categories.find(c => c.id === p.cat).name).toLowerCase().includes(q)));
   L = [...L].sort(s === 'lo' ? (a, b) => a.price - b.price : s === 'hi' ? (a, b) => b.price - a.price : s === 'off' ? (a, b) => off(b) - off(a) : (a, b) => (b.top || 0) - (a.top || 0));
-  $('#grid').innerHTML = L.map((p, i) => `<article class="card" style="--i:${Math.min(i, 11)}"><button class="tile" data-p="${p.id}" aria-label="${esc(p.name)} বিস্তারিত">${off(p) ? `<span class="off">${tk(off(p))} ছাড়</span>` : ''}${img(p)}</button><small>${esc(p.brand)}${p.size ? ' · ' + esc(p.size) : ''}</small><h3>${esc(p.name)}</h3><div class="p">${price(p)}</div><button class="btn dark" data-add="${p.id}">${p.options ? 'শেড বাছুন' : 'ব্যাগে রাখুন'}</button></article>`).join('');
+  $('#grid').innerHTML = L.map((p, i) => `<article class="card" style="--i:${Math.min(i, 11)}"><button class="tile" data-p="${p.id}" aria-label="${esc(p.name)} বিস্তারিত">${p.out ? '<span class="off">স্টক শেষ</span>' : off(p) ? `<span class="off">${tk(off(p))} ছাড়</span>` : ''}${img(p)}</button><small>${esc(p.brand)}${p.size ? ' · ' + esc(p.size) : ''}</small><h3>${esc(p.name)}</h3><div class="p">${price(p)}</div><button class="btn dark" data-add="${p.id}" ${p.out ? 'disabled' : ''}>${p.out ? 'স্টক শেষ' : p.options ? 'শেড বাছুন' : 'ব্যাগে রাখুন'}</button></article>`).join('');
   $('#none').hidden = L.length > 0;
 }
 let tt; const toast = m => { $('#toast').textContent = m; $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('#toast').classList.remove('on'), 1800) };
@@ -137,7 +137,7 @@ function add(id, opt, qty = 1) {
 }
 function detail(id) {
   const p = byId(id); let opt = p.options?.[0], qty = 1;
-  $('#pd').innerHTML = `<button class="x" data-x aria-label="বন্ধ করুন">×</button><div class="in"><div class="tile">${img(p)}</div><div class="b"><small>${esc(p.brand)}${p.size ? ' · ' + esc(p.size) : ''}</small><h2>${esc(p.name)}</h2><div class="p">${price(p)}</div><p>${esc(p.desc)}</p><ul>${p.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${p.options ? `<div>শেড<div class="opts">${p.options.map(o => `<button data-o="${o}" aria-pressed="${o === opt}">${o}</button>`).join('')}</div></div>` : ''}<div class="acts"><span class="qty"><button data-q="-1" aria-label="কমান">−</button><b>১</b><button data-q="1" aria-label="বাড়ান">+</button></span><button class="btn dark" id="padd">ব্যাগে রাখুন</button></div><small>ক্যাশ অন ডেলিভারি, অগ্রিম লাগবে না।</small></div></div>`;
+  $('#pd').innerHTML = `<button class="x" data-x aria-label="বন্ধ করুন">×</button><div class="in"><div class="tile">${img(p)}</div><div class="b"><small>${esc(p.brand)}${p.size ? ' · ' + esc(p.size) : ''}</small><h2>${esc(p.name)}</h2><div class="p">${price(p)}</div><p>${esc(p.desc)}</p><ul>${p.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${p.options ? `<div>শেড<div class="opts">${p.options.map(o => `<button data-o="${o}" aria-pressed="${o === opt}">${o}</button>`).join('')}</div></div>` : ''}<div class="acts"><span class="qty"><button data-q="-1" aria-label="কমান">−</button><b>১</b><button data-q="1" aria-label="বাড়ান">+</button></span><button class="btn dark" id="padd" ${p.out ? 'disabled' : ''}>${p.out ? 'স্টক শেষ' : 'ব্যাগে রাখুন'}</button></div><small>ক্যাশ অন ডেলিভারি, অগ্রিম লাগবে না।</small></div></div>`;
   $('#pd').onclick = e => {
     const t = e.target;
     if (t === $('#pd') || t.dataset.x !== undefined) return $('#pd').close();

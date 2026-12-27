@@ -1,4 +1,10 @@
 // দুই পেজের (index.html ও offer.html) সাধারণ কাজ: দাম লেখা, ফর্ম যাচাই, অর্ডার পাঠানো।
+// অ্যাডমিন প্যানেলে বদলানো দাম, ডেলিভারি চার্জ ও Pixel (NIBOI_SET) এখানে বসে।
+(o => {
+  if (!o) return; const n = window.NIBOI;
+  if (o.delivery) n.config.delivery = o.delivery; if (o.pixelId !== undefined) n.config.pixelId = o.pixelId;
+  for (const p of n.products) { const x = (o.products || {})[p.id]; if (!x) continue; if (x.price) p.price = x.price; if (x.was !== undefined) { if (x.was) p.was = x.was; else delete p.was } p.out = !!x.out }
+})(window.NIBOI_SET);
 const N = window.NIBOI, C = N.config, byId = id => N.products.find(p => p.id === id);
 const $ = s => document.querySelector(s);
 const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);

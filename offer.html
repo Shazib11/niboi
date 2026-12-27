@@ -58,12 +58,12 @@
 <div><h3>ফোনে অর্ডার</h3><a class="tel" href="tel:01700980098" data-tel>01700980098</a><p data-hrs>সকাল ১১টা থেকে রাত ৯টা, রবিবার বন্ধ</p></div></div>
 <div class="end"><span>© ২০২৬ নিবই। সর্বস্বত্ব সংরক্ষিত।</span><span>পণ্য হাতে পেয়ে দাম দিন</span></div></div></footer>
 <div class="stick" id="stick"><b id="stot"></b><a class="btn gold" href="#order">অর্ডার করুন</a></div>
-<script src="products.js"></script><script src="core.js"></script><script src="fx.js"></script>
+<script src="products.js"></script><script src="https://shop.niboi-com.workers.dev/shop.js"></script><script src="core.js"></script><script src="fx.js"></script>
 <script>
 {
-const ids = ['mega-shampoo-200', 'mega-shampoo-350', 'mega-masque', 'mega-serum'], sel = { 'mega-shampoo-200': 1 }, f = $('#f');
-const p0 = byId(ids[0]); $('#hp').textContent = tk(p0.price); $('#hw').textContent = tk(p0.was);
-$('#pk').innerHTML = ids.map(id => { const p = byId(id); return `<label><input type="checkbox" id="c-${id}" value="${id}" ${sel[id] ? 'checked' : ''}><img src="img/${id}.webp" alt=""><span><b>${esc(p.name)}</b><small>${esc(p.size)}</small></span><span class="c">${p.was ? `<del>${tk(p.was)}</del>` : ''}${tk(p.price)}</span><span class="qty"><button type="button" data-id="${id}" data-q="-1" aria-label="কমান">−</button><b>১</b><button type="button" data-id="${id}" data-q="1" aria-label="বাড়ান">+</button></span></label>` }).join('');
+const ids = ['mega-shampoo-200', 'mega-shampoo-350', 'mega-masque', 'mega-serum'], sel = byId('mega-shampoo-200').out ? {} : { 'mega-shampoo-200': 1 }, f = $('#f');
+const p0 = byId(ids[0]); $('#hp').textContent = tk(p0.price); $('#hw').textContent = p0.was ? tk(p0.was) : '';
+$('#pk').innerHTML = ids.map(id => { const p = byId(id); return `<label><input type="checkbox" id="c-${id}" value="${id}" ${sel[id] ? 'checked' : ''} ${p.out ? 'disabled' : ''}><img src="img/${id}.webp" alt=""><span><b>${esc(p.name)}</b><small>${esc(p.size)}${p.out ? ' · স্টক শেষ' : ''}</small></span><span class="c">${p.was ? `<del>${tk(p.was)}</del>` : ''}${tk(p.price)}</span><span class="qty"><button type="button" data-id="${id}" data-q="-1" aria-label="কমান">−</button><b>১</b><button type="button" data-id="${id}" data-q="1" aria-label="বাড়ান">+</button></span></label>` }).join('');
 f.innerHTML = fields + `<div id="s"></div><p class="err" role="alert"></p><button class="btn dark">অর্ডার নিশ্চিত করুন</button><small>এখন কোনো টাকা দিতে হবে না।</small>`;
 bindDraft(f);
 const lines = () => ids.filter(i => sel[i]).map(i => ({ ...byId(i), qty: sel[i] }));

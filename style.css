@@ -88,3 +88,4 @@ dialog[open]{animation:pop .4s cubic-bezier(.16,.8,.2,1)}
 .btn,.hbtn{padding-top:9px;padding-bottom:5px}.chips button,.opts button{padding-top:8px;padding-bottom:4px}
 .choice label{padding-inline:12px}.choice span{line-height:1.45}.choice b{display:inline-block;color:var(--wine)}
 @media(max-width:480px){.choice span{white-space:nowrap}.choice b{display:block}}
+.btn:disabled{opacity:.5;cursor:not-allowed}
