@@ -35,7 +35,4 @@ jobs:
         continue-on-error: true
         run: |
           sleep 90
-          node -e '
-            const fs=require("fs"),s=JSON.parse(fs.readFileSync("_src/site.json")),u=JSON.parse(fs.readFileSync("_src/changed.json"));
-            if(!u.length)return console.log("nothing changed");
-            fetch("https://api.indexnow.org/indexnow",{method:"POST",headers:{"content-type":"application/json; charset=utf-8"},body:JSON.stringify({host:new URL(s.url).host,key:s.indexnow,keyLocation:s.url+s.indexnow+".txt",urlList:u})}).then(async r=>console.log(r.status,await r.text(),u.length+" pages"))'
+          node _src/ping.mjs
